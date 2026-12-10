@@ -1,0 +1,258 @@
+# Builds the CardputerZero (arm64) Debian package on every push and pull request,
+# after the host unit tests in tests/ pass.
+# Runs inside Debian 13 "trixie", the same OS the CardputerZero ships, so the
+# cross compiler (GCC 14) and CMake (3.31) match the device and the Template.
+# In the public repo, a version tag (vX.Y.Z) also publishes a GitHub Release with the .deb.
+name: Build CardputerZero package
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Proxmark3 client bundled in the package: an Iceman release tag or commit id.
+  # It must match the firmware on the Proxmark (`hw version` shows "...-g<commit>").
+  # Currently the owner's PM3 Easy firmware: master v4.23346-1153-g85287c5ae (2026-11-27).
+  # Bump PM3_BUILD to force a rebuild.
+  PM3_VERSION: 85287c5ae875990bd2dc95a2dce77ab998cf63b9
+  PM3_BUILD: "1"
+  # Firmware images bundled for flashing from the app (same commit as the client).
+  PM3_PLATFORMS: PM3GENERIC
+
+jobs:
+  pm3-firmware:
+    # Bare-metal ARM firmware: cross-compiles on amd64 (no QEMU), a few minutes. Cached.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Restore cached firmware
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: pm3-firmware.tar.gz
+          key: pm3-firmware-${{ env.PM3_VERSION }}-${{ env.PM3_BUILD }}-${{ env.PM3_PLATFORMS }}-${{ hashFiles('scripts/build-pm3-firmware.sh') }}
+
+      - name: Build firmware
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work debian:trixie \
+            bash scripts/build-pm3-firmware.sh "$PM3_VERSION" /work/out "$PM3_PLATFORMS"
+          sudo tar -C out -czf pm3-firmware.tar.gz firmware
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: pm3-firmware
+          path: pm3-firmware.tar.gz
+          retention-days: 7
+
+  pm3-client:
+    # Native arm64 build under QEMU, in the same Debian release as the device.
+    # Slow (tens of minutes) but cached, so it only runs when the version changes.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Restore cached client
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: pm3-client.tar.gz
+          key: pm3-client-${{ env.PM3_VERSION }}-${{ env.PM3_BUILD }}-${{ hashFiles('scripts/build-pm3-client.sh') }}
+
+      - name: Set up QEMU
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Build client (arm64)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          docker run --rm --platform linux/arm64 -v "$PWD:/work" -w /work debian:trixie \
+            bash scripts/build-pm3-client.sh "$PM3_VERSION" /work/out
+          # tar keeps the executable bit, which artifacts would drop
+          sudo tar -C out -czf pm3-client.tar.gz pm3
+
+      - name: Upload client
+        uses: actions/upload-artifact@v4
+        with:
+          name: pm3-client
+          path: pm3-client.tar.gz
+          retention-days: 7
+
+  unit-tests:
+    # Host build of the pure-logic tests in tests/ (output parsers, dump handling). Seconds;
+    # the package is only built when they pass.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Build and run unit tests
+        run: |
+          cmake -S tests -B build/tests
+          cmake --build build/tests --parallel
+          ctest --test-dir build/tests --output-on-failure
+
+  deb:
+    needs: [pm3-client, pm3-firmware, unit-tests]
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 40
+    outputs:
+      name: ${{ steps.inspect.outputs.name }}
+
+    steps:
+      - name: Install cross toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git cmake ninja-build \
+            crossbuild-essential-arm64 dpkg-dev file
+
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Validate app-builder.json
+        run: cmake -P .agents/skills/cardputerzero-package-release/scripts/validate_app_builder.cmake
+
+      - name: Cache BSP sysroot and LVGL
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/sdk_bsp.tar.gz
+            .cache/sdk_bsp-src
+            .cache/cp0-deps
+          key: cp0-${{ hashFiles('cmake/toolchains/cp0-aarch64-linux-gnu.cmake', 'CMakeLists.txt') }}
+
+      - name: Get Proxmark3 client
+        uses: actions/download-artifact@v4
+        with:
+          name: pm3-client
+
+      - name: Unpack Proxmark3 client
+        run: |
+          mkdir -p .cache/pm3-client
+          tar -C .cache/pm3-client -xzf pm3-client.tar.gz
+          ls -l .cache/pm3-client/pm3/bin
+          echo "Depends: $(cat .cache/pm3-client/pm3/DEPENDS)"
+
+      - name: Get Proxmark3 firmware
+        uses: actions/download-artifact@v4
+        with:
+          name: pm3-firmware
+
+      - name: Unpack Proxmark3 firmware
+        run: |
+          mkdir -p .cache/pm3-firmware
+          tar -C .cache/pm3-firmware -xzf pm3-firmware.tar.gz
+          ls -lR .cache/pm3-firmware/firmware
+          echo "Firmware version: $(cat .cache/pm3-firmware/firmware/VERSION.txt)"
+
+      - name: Configure, build and package
+        run: cmake --workflow --preset cp0-cross-package
+
+      - name: Inspect package
+        id: inspect
+        run: |
+          deb=$(ls dist/*.deb)
+          echo "deb=$deb" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$deb")" >> "$GITHUB_OUTPUT"
+          dpkg-deb -f "$deb"
+          dpkg-deb -c "$deb"
+          mkdir -p /tmp/pkg && dpkg-deb -x "$deb" /tmp/pkg
+          file /tmp/pkg/usr/bin/*
+          file /tmp/pkg/usr/bin/* | grep -q "ARM aarch64" || { echo "::error::binary is not aarch64"; exit 1; }
+          pm3=/tmp/pkg/usr/share/cardpmzero/pm3/bin/proxmark3
+          test -x "$pm3" || { echo "::error::bundled proxmark3 client missing or not executable"; exit 1; }
+          file "$pm3" | grep -q "ARM aarch64" || { echo "::error::bundled client is not aarch64"; exit 1; }
+          fw=/tmp/pkg/usr/share/cardpmzero/pm3/firmware
+          for platform in $PM3_PLATFORMS; do
+            img="$fw/$platform/fullimage.elf"
+            test -f "$img" || { echo "::error::firmware image missing: $img"; exit 1; }
+            file "$img"
+            file "$img" | grep -q "ELF 32-bit LSB executable, ARM" || { echo "::error::$img is not an ARM firmware ELF"; exit 1; }
+          done
+          test -s "$fw/VERSION.txt" || { echo "::error::firmware VERSION.txt missing"; exit 1; }
+          echo "Firmware: $(cat "$fw/VERSION.txt")"
+          cmake -DPACKAGE_FILE="$deb" -P .agents/skills/cardputerzero-package-release/scripts/validate_app_builder.cmake
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.inspect.outputs.name }}
+          path: ${{ steps.inspect.outputs.deb }}
+          retention-days: 30
+
+      - name: Summary
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## ${{ steps.inspect.outputs.name }}
+
+          Includes the Proxmark3 client ${{ env.PM3_VERSION }} and its firmware for ${{ env.PM3_PLATFORMS }} (flash it from Settings > Proxmark3 firmware).
+
+          Download it from the **Artifacts** section of this run, copy it to the CardputerZero and install:
+
+          \`\`\`bash
+          scp ${{ steps.inspect.outputs.name }} <user>@<device-ip>:/tmp/
+          ssh <user>@<device-ip> "sudo apt install --no-install-recommends /tmp/${{ steps.inspect.outputs.name }}"
+          \`\`\`
+          EOF
+
+  release:
+    # Public repo only: a version tag becomes a GitHub Release with the .deb attached.
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'XLab42/CardPMZero'
+    needs: deb
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Get the package
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.deb.outputs.name }}
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEB: ${{ needs.deb.outputs.name }}
+        run: |
+          cat > notes.md <<EOF
+          Install on the CardputerZero (the first install needs internet for missing libraries):
+
+          \`\`\`bash
+          sudo apt install ./$DEB
+          sudo usermod -aG dialout \$USER   # once, then reboot
+          \`\`\`
+
+          Bundles the Proxmark3 Iceman client and firmware (GPL-3.0), built unmodified from
+          [RfidResearchGroup/proxmark3 @ ${PM3_VERSION:0:9}](https://github.com/RfidResearchGroup/proxmark3/tree/$PM3_VERSION)
+          with the scripts in \`scripts/\` of this release. All the RFID work is theirs:
+          https://github.com/RfidResearchGroup/proxmark3
+
+          For use only with tags and systems you own or are authorized to test.
+          EOF
+          gh release create "$GITHUB_REF_NAME" "$DEB" -R "$GITHUB_REPOSITORY" \
+            --title "Card_PM_Zero $GITHUB_REF_NAME" --notes-file notes.md --prerelease

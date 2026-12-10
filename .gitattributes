@@ -1,0 +1,8 @@
+# Keep Linux (LF) line endings everywhere: this code builds and runs on the
+# CardputerZero, and CRLF breaks shell scripts there.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ttf binary
+*.wav binary

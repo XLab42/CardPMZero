@@ -1,0 +1,35 @@
+{
+  "app_name": "Card_PM_Zero",
+  "package_name": "cardpmzero",
+  "version": "0.0.17",
+  "description": "Proxmark3-centric RFID/NFC tool for CardputerZero",
+  "store": {
+    "summary": "Proxmark3 and Proxmark 5 RFID/NFC tool for the CardputerZero",
+    "description": "Keyboard-driven front end for the Proxmark3 Iceman client, with the client and a matching firmware image bundled. Proxmark3 (Easy and compatibles) over USB with one-key presets, a full CLI, saved commands and in-app firmware flashing; Proxmark 5 over USB, BLE and Wi-Fi (with the battery/wireless module, through the CardputerZero's own hotspot); and simple read / write / copy of default NTAG and MIFARE Ultralight tags with a PN532 over USB. Proxmark3 RDV4 over Bluetooth and CardputerZero NFC hardware are planned. All the RFID work is done by the Proxmark3 Iceman client (RRG / Iceman, GPL-3.0). For use only with tags and systems you own or are authorized to test.",
+    "categories": [
+      "Security",
+      "Hardware & IoT"
+    ],
+    "screenshots": [
+      "screenshot/app-simulator-dark-darwin.png",
+      "screenshot/app-simulator-light-darwin.png"
+    ],
+    "icon": "assets/images/cardpmzero.png",
+    "license": "MIT",
+    "source_repo": "https://github.com/XLab42/CardPMZero",
+    "author": {
+      "github": "XLab42",
+      "display_name": "XEMON at XLab42"
+    },
+    "share_code": "CPMZ",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": true,
+      "additional_hardware": true,
+      "background_service": false,
+      "external_display": false
+    }
+  }
+}

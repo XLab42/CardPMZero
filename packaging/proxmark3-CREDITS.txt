@@ -1,0 +1,15 @@
+Proxmark3 (Iceman)
+==================
+
+The Proxmark3 client bundled with Card_PM_Zero, and the firmware it flashes, are
+the work of Iceman (@iceman1001), the RfidResearchGroup and the many people who
+contribute to the project:
+
+  https://github.com/RfidResearchGroup/proxmark3
+  https://github.com/RfidResearchGroup/proxmark3/wiki
+
+Card_PM_Zero is only a front end; all the RFID magic is theirs. Thank you to that
+amazing team! If this app is useful to you, star their repo and support their work.
+
+The client is built unmodified from their source, under GPL-3.0. See LICENSE.txt
+for the license and SOURCE.txt for the exact commit this copy was built from.
