@@ -1,12 +1,15 @@
 # Card_PM_Zero
 
-A keyboard-driven RFID/NFC app for the **M5Stack CardputerZero**: a small 320×170 front end
-that runs the official
+> **Full disclosure:** I use AI to help review code, design screen layouts and write
+> documentation. It helps me turn my notes into something presentable, and makes it
+> possible for this project to be public.
+
+A keyboard-driven RFID/NFC app for the **M5Stack CardputerZero** that runs the official
 [Proxmark3 Iceman client](https://github.com/RfidResearchGroup/proxmark3) underneath, with
 the client and a matching firmware bundled. All the RFID magic is theirs: see
 [Credits](#credits).
 
-> Early release. For use only with tags and systems you own or are authorized to test.
+> Early release. For use at your own risk only; with tags and systems you own or are authorized to test.
 
 ## What it does
 
@@ -21,10 +24,10 @@ the client and a matching firmware bundled. All the RFID magic is theirs: see
 |---|---|---|
 | Proxmark3 (Easy, RDV4 and compatibles) | USB | **Supported** (tested on a PM3 Easy, firmware flashing included) |
 | Proxmark 5 | USB | **Works** as *Proxmark 3/5 (USB)*; firmware not bundled |
-| Proxmark 5 with the BWM (battery / wireless module) | BLE | **Works**: found by name, no pairing, no root |
-| Proxmark 5 with the BWM | Wi-Fi | **Works**: joins the CardputerZero's hotspot, ~4x faster than BLE |
+| Proxmark 5 with the BWM (battery / wireless module) | BLE | **Works, but tends to drop the connection** (the BWM is still in beta). Found by name, no pairing, no root. **Wi-Fi is recommended** |
+| Proxmark 5 with the BWM | Wi-Fi | **Works, recommended**: joins the CardputerZero's hotspot, ~4x faster than BLE, steady link |
 | PN532 boards (USB-C) | USB-serial | NTAG / Ultralight read, write, copy; MIFARE Classic read only |
-| Proxmark3 RDV4 Blue Shark, CardputerZero NFC hardware | BT / SPI / I²C | Planned |
+| Proxmark3 RDV4 Blue Shark, CardputerZero NFC hardware | BT / SPI / I²C | Maybe one day |
 
 ## Install
 
@@ -43,7 +46,7 @@ For the PN532, also install the libnfc tools once: `sudo apt install libnfc-bin 
 
 ## Use
 
-Labels above the number keys 4-8 change per screen. **F / X** (or the arrow keys) move,
+Labels above the number keys 4-8 change per screen. The arrow keys move up and down (in the CLI, left and right to scroll),
 Enter selects, short **ESC** goes back, **hold ESC** exits, **fn+H** shows help.
 
 | Screen | What it does |
@@ -63,12 +66,13 @@ T5577, NTAG copy) are in the **[Guides](docs/Guides.md)**.
 ### Proxmark 5 wireless
 
 - **BLE**: pick **Proxmark 5 (BLE)**; the list scans on open and on **7**. Press the PM5's
-  button to wake it on battery.
-- **Wi-Fi**: on the BLE row, run the first preset **Set up & connect Wi-Fi** (in colour)
+  button to wake it on battery. BLE tends to drop the connection on bigger replies (the BWM
+  is still in beta), so use it mainly to set up Wi-Fi.
+- **Wi-Fi (recommended)**: on the BLE row, run the first preset **Set up & connect Wi-Fi** (in colour)
   once. It starts a hotspot on the CardputerZero and has the PM5 join it. Then pick
   **Proxmark 5 (Wi-Fi)**. While the hotspot is on, the CardputerZero leaves your home Wi-Fi.
 
-More in [Devices](docs/Devices.md) and the [Proxmark 5 notes](docs/PM5.md).
+More in [Devices](docs/Devices.md)
 
 ## Flashing the Proxmark3 firmware
 
@@ -93,7 +97,7 @@ Settings > Proxmark3 firmware*. Flashing is USB only; the PM5's firmware is not 
 ## Documentation
 
 - **[Guides & walkthroughs](docs/Guides.md)** · **[Devices](docs/Devices.md)** ·
-  **[Troubleshooting](docs/Troubleshooting.md)** · **[Proxmark 5 notes](docs/PM5.md)**
+  **[Troubleshooting](docs/Troubleshooting.md)**
 
 ## Building
 

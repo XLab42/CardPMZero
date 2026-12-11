@@ -34,7 +34,7 @@ Over USB the PM5 uses the same Iceman interface and the same USB id as a PM3, so
 works under *Proxmark 3/5 (USB)*. Its firmware is **not bundled** (different platform and
 FPGA), so the firmware screen reads `PM5` and declines to offer the PM3 image rather than
 flashing the wrong thing. For everything PM5-specific — the BWM, battery, FPGA, recovery —
-see the **[PM5 notes](PM5.md)**.
+see Iceman's official **[PM5 guides](https://github.com/RfidResearchGroup/proxmark3/tree/master/doc/md/PM5_Start_Here)**.
 
 ## Proxmark 5 over BLE
 
@@ -47,7 +47,7 @@ of the address, and the client then runs with `-p ble:<address>`.
 - On battery the PM5 sleeps; press its button to wake it, then **7**.
 - **BT OFF** on the row means no adapter or Bluetooth is off (`bluetoothctl power on`).
 - The Linux `ble:` transport needs capabilities on the client binary (not root); the
-  client prints the exact `setcap` line if it's missing. See [PM5 notes](PM5.md).
+  client prints the exact `setcap` line if it's missing.
 
 Flashing over BLE is not offered (USB only).
 
@@ -112,10 +112,6 @@ NTAG/Ultralight work (and reading default-key MIFARE Classic) without tying up t
   from leaving a blank target password-locked.
 - Write and Copy need the **same tag type and size** (NTAG215 → NTAG215).
 
-**What it can't do:** no LF (125 kHz) at all — no EM410x, HID Prox, Indala, T5577; no
-low-level attacks, sniffing or key recovery; and (by choice) no card emulation. Those are
-Proxmark jobs.
-
 **Driver:** the standard Linux **libnfc** tools, run as a subprocess — no new driver, no
 root (the operator just needs `dialout`). Install once:
 
@@ -126,7 +122,3 @@ sudo apt install libnfc-bin libnfc-examples
 They're a package *Recommends*, not a hard dependency; the PN532 screen tells you the exact
 command if they're missing. libnfc is pointed at the board per-command with
 `LIBNFC_DEFAULT_DEVICE=pn532_uart:<port>`, so there's no `/etc/nfc/libnfc.conf` to edit.
-
-> The board shows as **USB SEEN** (not FOUND) because any USB-serial bridge (CH340, CP210x,
-> FTDI, …) looks the same until the app talks to it. Selecting the row opens the PN532
-> screen, which confirms the chip on the first Read.

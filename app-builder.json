@@ -11,8 +11,7 @@
       "Hardware & IoT"
     ],
     "screenshots": [
-      "screenshot/app-simulator-dark-darwin.png",
-      "screenshot/app-simulator-light-darwin.png"
+      "assets/images/cardpmzero.png"
     ],
     "icon": "assets/images/cardpmzero.png",
     "license": "MIT",

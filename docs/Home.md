@@ -23,7 +23,5 @@ Iceman project's** — this app just makes it keyboard-friendly on the Cardputer
 - **[Troubleshooting](Troubleshooting.md)** — device not found, firmware mismatch, BLE,
   PN532, where dumps and settings live.
 
-## Reference
-
-- **[Proxmark 5 notes](PM5.md)** — need-to-know for the PM5 and its BWM (battery/wireless
-  module): hardware, BLE/Wi-Fi, flashing & recovery, battery commands.
+For the Proxmark 5 itself (its BWM, battery, flashing and recovery), see Iceman's official
+[PM5 guides](https://github.com/RfidResearchGroup/proxmark3/tree/master/doc/md/PM5_Start_Here).

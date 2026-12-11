@@ -49,7 +49,9 @@ Only the OS is ever written, never the bootloader, so a generic PM3 (Easy) can r
 unplug it, **hold its button**, plug it back in (keep holding), then press **ENTER twice**
 on the firmware screen. Release when it says Done. Devices whose USB serial carries an
 external-flash id (`iceman__<id>`: RDV4, PM5, iCopy-X, Ultimate) must be recovered from a
-computer — see the [PM5 notes](PM5.md) for DFU recovery. A device that doesn't answer
+computer — for the PM5, see Iceman's
+[PM5 guides](https://github.com/RfidResearchGroup/proxmark3/tree/master/doc/md/PM5_Start_Here)
+for DFU recovery. A device that doesn't answer
 can't be identified, so recovery is only for a board you *know* is a PM3 Easy / generic —
 never an iCopy-X or PM3 Ultimate, whose FPGA needs a different image.
 
@@ -64,8 +66,7 @@ never an iCopy-X or PM3 Ultimate, whose FPGA needs a different image.
 - The app looks for an advertised name containing "Proxmark" (the BWM default is
   `Proxmark5`). If you renamed it with `hw bwm name`, keep "Proxmark" in the name.
 - Linux `ble:` transport needs capabilities on the client binary (not root). If a BLE
-  command fails to open the link, the client prints the exact `setcap` line to run. More
-  in the [PM5 notes](PM5.md).
+  command fails to open the link, the client prints the exact `setcap` line to run.
 
 ## PN532 troubleshooting
 
