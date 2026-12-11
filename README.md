@@ -4,7 +4,7 @@
 > documentation. It helps me turn my notes into something presentable, and makes it
 > possible for this project to be public.
 
-A keyboard-driven RFID/NFC app for the **M5Stack CardputerZero** that runs the official
+An app for the **M5Stack CardputerZero** that runs the official
 [Proxmark3 Iceman client](https://github.com/RfidResearchGroup/proxmark3) underneath, with
 the client and a matching firmware bundled. All the RFID magic is theirs: see
 [Credits](#credits).
@@ -13,7 +13,7 @@ the client and a matching firmware bundled. All the RFID magic is theirs: see
 
 ## What it does
 
-- **Proxmark3** (Easy and compatibles) over USB: one-key presets, a full CLI, your own saved
+- **Proxmark3** (Easy and compatibles) over USB: one-key presets, a full CLI or your own saved
   commands, and **firmware flashing from the app**.
 - **Proxmark 5** over **USB, BLE and Wi-Fi** (Wi-Fi through the CardputerZero's own hotspot,
   set up with one key).
